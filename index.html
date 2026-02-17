@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta charset="UTF-8"/>
+    <link rel="stylesheet" type="text/css" href="css\stylesExtended.css" />
+    <link rel="stylesheet" type="text/css" href="css\style.css"/>
+    <link href="css\lightbox.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://d2igwf3wbdqtr7.cloudfront.net/6.5.1/css/all.css">
+    <script src="Data\assets\js\lib\jquery.min.js"></script>
+    <script src="Data\assets\js\lib\d3.js"></script>
+    <script src="Data\assets\js\lib\config.js"></script>
+    <script src="Data\assets\js\lib\callouts.js"></script>
+    <script src="Data\assets\js\lib\handlebars-v4.0.5.js"></script>
+    <script src="Data\assets\js\lib\accessibility.js"></script>
+    <script src="document.js"></script>
+
+    <script id="entry-template" type="text/x-handlebars-template">
+<!--
+TipSheetVersion:144
+-->
+<title>{{name}}</title>
+{{#if @root.imageToggle.enabled}}
+	<select name="image-config" id="image-config" class="image-config {{#if @root.imageToggle.alignRight}}image-config-align{{/if}}">
+		<option value="close-all">Collapse Step Images</option>
+		<option value="open-all">Expand Step Images</option>
+	</select>
+{{/if}}
+{{#each sections}}
+	<div class="section">
+		{{#if (displaySectionTitle @root.showSectionTitles this.nameTranslated)}}
+			<h2>{{this.nameTranslated}}</h2>
+		{{/if}}
+		{{#if (checkForProcedureSection this.sectionUid)}}
+			<ol>
+				{{#each ../groups}}	
+					{{#if @root.debug}}
+					<h4>START GROUP</h4>
+					{{/if}}
+					{{#each preNotes}}
+						{{#if @root.debug}}
+							<h5>Start PreNote</h5>
+						{{/if}}
+						{{#if text}}
+							<div class="note {{styleRef}}">
+								<img class="note-icon" src="static/noteicon_{{icon}}.png"></img>
+								<span class="note-text"><p>{{{text}}}</p></span>
+							</div>
+						{{/if}}
+					{{/each}}
+					{{#if @root.showFreeTexts}}
+						{{#each preFreeText}}
+							{{#if @root.debug}}
+								<h5>Start PreFreeText</h5>
+							{{/if}}
+							{{#if text}}
+								<div class="freeTexts {{styleRef}}">
+									<span class="free-text"><p>{{{text}}}</p></span>
+								</div>
+							{{/if}}
+						{{/each}}
+					{{/if}}
+					{{#each items}}	
+						{{#if @root.debug}}	
+							<h4>START STEP</h4>
+							<h5>showImageBeforeFirstStepInGroup: {{@root.showImageBeforeFirstStepInGroup}}</h5>
+							<h5>showImageAfterFirstStepInGroup: {{@root.showImageAfterFirstStepInGroup}}</h5>
+							<h5>showImageAfterLastStepInGroup: {{@root.showImageAfterLastStepInGroup}}</h5>
+							<h5>DisplayScreen: {{displayScreen}}</h5>
+							<h5>ImageExists: {{imageExists this.fullImage this.selectedScreenAreaImage this.croppedImage}}</h5>
+						{{/if}}
+						{{#if id}}
+							{{#if @root.imageToggle.enabled}}
+								<details class="step-toggle">
+									<summary onclick="changeIcon(this.firstChild)"><i class="{{@root.initialClassName}}"></i></summary>
+								</details>
+							{{/if}}
+							<li class="step {{styleRef}}">
+								{{#if (displayBeforeFirstStep this @./index @root.showImageBeforeFirstStepInGroup)}}
+									{{> image-block label=../label fullImage=fullImage selectedScreenAreaImage=selectedScreenAreaImage croppedImage=croppedImage action=action showCaptions=@root.showImageCaptions showClassicCallouts=@root.showClassicCallouts id=id controlLocations=../controlLocations controlLocationColor=@root.calloutColor imageSize=@root.imageSize
+										imageSize=@root.imageSize}}							
+								{{/if}}
+								<a name="block-{{id}}" class="anchor"></a>{{{text}}}
+						{{/if}}
+							{{#each notes}}
+								{{#if text}}
+									<div class="note {{styleRef}}">
+										<img class="note-icon" src="static/noteicon_{{icon}}.png"></img>
+										<span class="note-text"><p>{{{text}}}</p></span>
+									</div>
+								{{/if}}
+							{{/each}}
+							{{#if @root.showFreeTexts}}
+								{{#each freeTexts}}
+									{{#if text}}
+										<div class="freeTexts {{styleRef}}">
+											<span class="free-text"><p>{{{text}}}</p></span>
+										</div>
+									{{/if}}
+								{{/each}}
+							{{/if}}
+						{{#if id}}
+								{{#if (displayAfterFirstStep this @./index ../items.length @root.showImageAfterFirstStepInGroup)}}
+									{{> image-block label=../label fullImage=fullImage selectedScreenAreaImage=selectedScreenAreaImage croppedImage=croppedImage action=action showCaptions=@root.showImageCaptions showClassicCallouts=@root.showClassicCallouts id=id controlLocations=../controlLocations controlLocationColor=@root.calloutColor imageSize=@root.imageSize calloutSize=@root.calloutSize calloutPosition=@root.calloutPosition}}		
+								{{/if}}
+								{{#if (displayAfterLastStep this @./index ../items.length @root.showImageAfterLastStepInGroup)}}
+									{{> image-block label=../label fullImage=fullImage selectedScreenAreaImage=selectedScreenAreaImage croppedImage=croppedImage action=action showCaptions=@root.showImageCaptions showClassicCallouts=@root.showClassicCallouts id=id controlLocations=../controlLocations controlLocationColor=@root.calloutColor imageSize=@root.imageSize calloutSize=@root.calloutSize calloutPosition=@root.calloutPosition}}
+								{{/if}}
+							</li>
+						{{/if}}
+					{{/each}}
+				{{/each}}
+			</ol>
+		{{else}}
+			<div class="description {{#if @last}}last{{/if}}">{{{text}}}</div>
+		{{/if}}
+	</div>
+
+	{{#*inline "image-block"}}
+		{{#if (imageExists fullImage selectedScreenAreaImage croppedImage)}}
+			<div class="image">
+				<table width="{{imageSize.width}}">
+					<tbody>
+						<tr>
+							<td>
+								<span class="callout-overlay">
+									{{#if (showCroppedImage croppedImage imageSize)}}
+									<image id="image-{{id}}" class="tipsheet-image selected-screen-area-image" src="images/{{croppedImage}}"></image>
+										
+									{{else if (showSelectedScreenAreaImage selectedScreenAreaImage imageSize)}}
+										<image id="image-{{id}}" class="tipsheet-image selected-screen-area-image" src="images/{{selectedScreenAreaImage.image}}" width="{{selectedScreenAreaImage.pdfImageDimensions.width}}"></image>
+
+										<svg id="svg-{{id}}">
+											{{drawCallouts id controlLocations controlLocationColor showClassicCallouts selectedScreenAreaImage.dimensions calloutSize calloutPosition}}
+										</svg>
+									{{else}}
+										<image id="image-{{id}}" class="tipsheet-image full-image" src="images/{{fullImage.image}}" width="{{fullImage.pdfImageDimensions.width}}"></image>
+
+										<svg id="svg-{{id}}">
+											{{drawCallouts id controlLocations controlLocationColor showClassicCallouts fullImage.dimensions calloutSize calloutPosition}}
+										</svg>
+									{{/if}}
+								</span>
+								{{#if showCaptions}}
+									<div class="caption">{{label}}</div>
+								{{/if}}
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+		{{/if}}
+	{{/inline}}
+{{/each}}
+    </script>
+
+    <script type="text/javascript">
+        Handlebars.registerHelper('checkForProcedureSection', function(uid)
+        {
+            if (uid == "section0000000000000000000000001")
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+
+        });
+        
+        Handlebars.registerHelper('displayBeforeFirstStep', function(step, index, displayBeforeFirstStep) {
+            if(index != 0)
+                return false;
+            if(step.displayScreen == 'false')
+                return false;
+            if(displayBeforeFirstStep == false)
+                return false;                
+            return true
+        });
+        
+        Handlebars.registerHelper('displayAfterFirstStep', function(step, index, count, displayAfterFirstStep) {
+            if(index != 0)
+                return false;
+            if(step.displayScreen == 'false')
+                return false;
+            if(displayAfterFirstStep == false)
+                return false;        
+            return true
+        });
+        
+        Handlebars.registerHelper('displayAfterLastStep', function(step, index, count, displayAfterLastStep) {
+            if(step.displayScreen == 'false')
+                return false;
+            if(displayAfterLastStep == false)
+                return false;
+            if(index != (count - 1))
+                return false;                
+            return true
+        });
+
+        Handlebars.registerHelper('isEven', function(index) {
+            return index % 2 === 0 ? true : false;
+        });
+
+        Handlebars.registerHelper('ifEquals', function(arg1, arg2, options) {
+            return (arg1 == arg2) ? options.fn(this) : options.inverse(this);
+        });
+
+        Handlebars.registerHelper('showImage', function(index, showImageAfterLastStep) {
+            return (index === 0) && !showImageAfterLastStep;
+        });
+
+        Handlebars.registerHelper('showImageAfterLastStep', function(index, group, showImageAfterLastStep) {
+            return (index === (group.items.length - 1)) && showImageAfterLastStep;
+        });
+
+        Handlebars.registerHelper('showImageBeforeFirstStep', function(group, showImageAfterLastStepConfig) {
+            return showImageBeforeFirstStepConfig && !showImageAfterLastStepConfig;
+        });
+
+        Handlebars.registerHelper('displaySectionTitle', function(showTitle, title) {
+            return showTitle;
+        });
+
+        Handlebars.registerHelper('displayScreenAllowed', function(displayScreen) {
+            return displayScreen && displayScreen.match(/(true|default)/i);
+        });
+
+        Handlebars.registerHelper('imageExists', function(fullImage, selectedScreenAreaImage, croppedImage) {
+            return (fullImage != null && fullImage.image != null) || (selectedScreenAreaImage != null && selectedScreenAreaImage.image != null) || (croppedImage != null);
+        });
+
+        Handlebars.registerHelper('showSelectedScreenAreaImage', function(selectedScreenAreaImage, imageSize) {
+            return selectedScreenAreaImage && selectedScreenAreaImage.image && imageSize.showImageType=="Manually-Cropped";
+        });
+        
+        Handlebars.registerHelper('showCroppedImage', function(croppedImage, imageSize) {
+            return imageSize.showImageType === "Auto-Cropped" && croppedImage!= null;
+        });
+
+        Handlebars.registerHelper('drawCallouts', function(id, controlLocations, controlLocationColor, showClassicCallouts, imageDimensions, calloutSize, calloutPosition) {
+            var config = {
+                id: id,
+                imageId: 'image-' + id,
+                controlLocations: controlLocations,
+                controlLocationColor: controlLocationColor,
+                showClassicCallouts: showClassicCallouts,
+                imageDimensions: imageDimensions,
+                calloutSize: calloutSize,
+                calloutPosition: calloutPosition
+            }
+
+            function imageAvailable(config) {
+                var element = document.getElementById(config.imageId);
+                return element && element.complete;
+            }
+
+            setTimeout(function() {
+                exponentialBackoff(config, imageAvailable, 8, 5, function(config) {
+                    if (d3.select('svg[id="'+ config.id +'"]')) {
+                        var image = document.getElementById('image-' + config.id);
+                        if(image) {
+                            image.removeAttribute('style');
+                            drawCallouts(config.id, config.controlLocations, config.controlLocationColor, config.showClassicCallouts, config.imageDimensions, config.calloutSize, config.calloutPosition);
+                            this.onResize();
+                        }
+                    }
+                });
+            }, 1000);
+        });
+
+        // IE support
+        if (window.NodeList && !NodeList.prototype.forEach) {
+            NodeList.prototype.forEach = Array.prototype.forEach;
+        }
+
+        // After page has fully loaded
+        window.addEventListener('load', function() {
+            const applyToggleState = function(detail) {
+                const stepImage = detail.nextElementSibling &&  detail.nextElementSibling.querySelector('.image');
+                if(stepImage) 
+                { 
+                    if(detail.open)
+                    {
+                        stepImage.style.display = 'unset' ;
+                        this.onResize();
+                    }
+                    else
+                    {
+                        stepImage.style.display = 'none';
+                    }
+                }
+            }
+
+            // Toggle image details listener
+            const detailsElements = document.querySelectorAll('details');
+            detailsElements.forEach(function(detail) {
+                // Apply detail state on page load
+                applyToggleState(detail);
+                // Add toggle event listener
+                if(detail != null)
+                {
+                    detail.addEventListener('toggle', function(event) {
+                        const detail = event.target;
+                        applyToggleState(detail);
+                    });
+                }
+                // Disable details twistie when step does not contain image
+                const stepImage = detail.nextElementSibling &&  detail.nextElementSibling.querySelector('.image');
+                if (!stepImage) detail.classList.add('disabled');
+            });
+
+            // Expand/Collapse all images
+            const imageConfigSelect = document.querySelector('#image-config');
+            if(imageConfigSelect != null)
+            {
+                imageConfigSelect.addEventListener('change', function(e) {
+                    const value = e && e.target && e.target.value;
+                    const imageDetails = document.querySelectorAll('details');
+                    switch (value) {
+                        case 'open-all':
+                            imageDetails.forEach(function(detail) {
+                                if(detail.className !== 'step-toggle.disabled' && detail.children.length > 0 && detail.children[0].children.length > 0) {
+                                    detail.children[0].children[0].className = config.expandedClassName;
+                                }
+                                detail.open = true;
+                            })
+                            break;
+                        case 'close-all':
+                            imageDetails.forEach(function(detail) {
+                                if(detail.className !== 'step-toggle.disabled' && detail.children.length > 0 && detail.children[0].children.length > 0) {
+                                    detail.children[0].children[0].className = config.collapsedClassName;
+                                }
+                                detail.open = false;
+                            })
+                            break;
+                    }
+
+                });
+            }
+
+            // Apply image toggle configured options
+            // Expand first step image if enabled
+            if (data.imageToggle.expandFirstStep) {
+                const firstStep = document.querySelector('details');
+                if(firstStep.className !== 'step-toggle.disabled' && firstStep.children.length > 0 && firstStep.children[0].children.length > 0) 
+                {
+                    firstStep.children[0].children[0].className = config.expandedClassName;
+                }
+                const firstStepImage = firstStep.nextElementSibling.querySelector('.image');
+                if (firstStepImage) firstStep.open = true;
+            }
+
+            // Expand all images on page load
+            if (data.imageToggle.expandAllOnLoad) {
+                const imageConfigSelect = document.querySelector('#image-config');
+                imageConfigSelect.options[1].selected = true;
+                imageConfigSelect.dispatchEvent(new Event('change'));
+            }
+        });
+        
+        if(document != null)
+        {
+            document.addEventListener('DOMContentLoaded', function() {
+                var elem = document.querySelector('#entry-template').innerHTML;
+                var template = Handlebars.compile(elem);
+
+                data = data || {};
+
+                // Config loaded from config.js
+                data.showImageCaptions = typeof(config.showImageCaptions) !== 'boolean' ? false : config.showImageCaptions;
+                data.showImageAfterLastStepInGroup = typeof(config.showImageAfterLastStepInGroup) !== 'boolean' ? true : config.showImageAfterLastStepInGroup;
+                data.showImageBeforeFirstStepInGroup = typeof(config.showImageBeforeFirstStepInGroup) !== 'boolean' ? false : config.showImageBeforeFirstStepInGroup;
+                data.showImageAfterFirstStepInGroup = typeof(config.showImageAfterFirstStepInGroup) !== 'boolean' ? false : config.showImageAfterFirstStepInGroup;
+                data.showSectionTitles = typeof(config.showSectionTitles) !== 'boolean' ? true : config.showSectionTitles;
+                data.showClassicCallouts = typeof(config.showClassicCallouts) !== 'boolean' ? false : config.showClassicCallouts;
+                data.calloutSize = typeof(config.calloutSize) !== 'number' ? 9 : config.calloutSize;
+                data.calloutPosition = typeof(config.calloutPosition) !== 'string' ? 'bottom-right' : config.calloutPosition;
+                config.collapsedClassName = typeof(config.collapsedClassName) !== 'string' || config.collapsedClassName === '' ? 'fa-solid fa-play' : config.collapsedClassName;
+                data.collapsedClassName = config.collapsedClassName;
+                config.expandedClassName = typeof(config.expandedClassName) !== 'string' || config.expandedClassName === '' ? 'fa-solid fa-play fa-rotate-90' : config.expandedClassName;
+                data.expandedClassName = config.expandedClassName;
+                data.imageToggle = typeof(config.imageToggle) !== 'object' ? 
+                    {
+                        enabled: true,
+                        expandFirstStep: false,
+                        expandAllOnLoad: false,
+                        alignRight: true
+                    } : config.imageToggle;
+                data.imageToggle.enabled = typeof(data.imageToggle.enabled) !== 'boolean' ? true : data.imageToggle.enabled;
+                data.imageToggle.expandFirstStep = typeof(data.imageToggle.expandFirstStep) !== 'boolean' ? true : data.imageToggle.expandFirstStep;
+                data.imageToggle.expandAllOnLoad = typeof(data.imageToggle.expandAllOnLoad) !== 'boolean' ? true : data.imageToggle.expandAllOnLoad;
+                data.imageToggle.alignRight = typeof(data.imageToggle.alignRight) !== 'boolean' ? true : data.imageToggle.alignRight;
+                data.initialClassName = data.imageToggle.expandAllOnLoad ? data.expandedClassName : data.collapsedClassName;
+                data.imageSize = typeof(config.imageSize) !== 'object' ? 
+                {
+                    width: '100%',
+                    showImageType: 'Manually-Cropped',
+                } : config.imageSize;
+                data.imageSize.width = typeof(data.imageSize.width) !== 'string' ? '100%' : data.imageSize.width;
+                data.imageSize.showImageType = typeof(config.imageSize.showImageType) !== 'string' ? 'Manually-Cropped' 
+                                                    : config.imageSize.showImageType != "Full" && config.imageSize.showImageType != "Auto-Cropped"? 'Manually-Cropped': config.imageSize.showImageType;
+
+                data.debug = typeof(config.debug) !== 'boolean' ? false : config.debug;
+                data.showFreeTexts = typeof(config.showFreeTexts) !== 'boolean' ? false : config.showFreeTexts;
+
+                // ImageToggle feature is not supported on IE.
+                var ua = window.navigator.userAgent;
+                var isIE = /MSIE|Trident/.test(ua);
+                if(isIE) { data.imageToggle = false; }
+
+                var step = 1;
+                // Generate control location labels
+                for(var i=0; i<data.groups.length; i++) {
+                    var group = data.groups[i];
+                    group.controlLocations = [];
+                    group.duplicateImages = false;
+                    for(var j=0; j<group.items.length; j++) {
+                        var item = group.items[j];
+                        if(item.id === null || item.id === '')
+                        {
+                             // Step has no ID. Not valid, move along.
+                             continue;
+                        }
+                        var text = step;
+
+                        step++;
+
+                        if(item.displayScreen && item.displayScreen.match('default')) {
+                            group.duplicateImages = true;
+                        }
+                        if(item.selectedScreenAreaImage && item.selectedScreenAreaImage.controlLocation && data.imageSize.showImageType=="Manually-Cropped") {
+                            var controlLocation = item.selectedScreenAreaImage.controlLocation;
+
+                            group.controlLocations.push({
+                                x: controlLocation.X,
+                                y: controlLocation.Y,
+                                width: controlLocation.Width,
+                                height: controlLocation.Height,
+                                text: text
+                            });
+                            console.warn('----- control locations for select')
+                            calculateImageDimensionsForPdf(item.selectedScreenAreaImage);
+                        }else if(item.fullImage && item.fullImage.controlLocation && data.imageSize.showImageType=="Full") {
+                            var controlLocation = item.fullImage.controlLocation;
+                            group.controlLocations.push({
+                                x: controlLocation.X,
+                                y: controlLocation.Y,
+                                width: controlLocation.Width,
+                                height: controlLocation.Height,
+                                text: text
+                            });
+                            calculateImageDimensionsForPdf(item.fullImage);
+                        }
+                    }
+                }
+
+                var htmlString = template(data);
+                document.querySelector('#tipsheet').innerHTML = htmlString;
+
+                //Hide version in overview when empty
+                var versionElements = document.getElementsByClassName('overview-version');
+                if(versionElements && versionElements.length > 0) {
+                    var versionElement = versionElements[0];
+                    var version = versionElement.innerText;
+                    version = version.replace(/\s+/g, ''); // remove all white spaces
+                    if(version == 'v') {
+                        versionElement.hidden = true;
+                    }
+                }
+            }, false);
+        }
+
+        // Define image dimensions for PDF
+        //  Cropped images should not be scaled up
+        //  Images should be small enough to fit two steps in a pdf page
+        function calculateImageDimensionsForPdf(image) {
+            if(!image.dimensions) {return;}
+            var dimensions = image.dimensions,
+                width = dimensions.width,
+                height = dimensions.height,
+                calculatedWidth = width,
+                calculatedHeight = height,
+                maxPdfImageWidth = 475;
+            console.debug('Calculating image dimensions for pdf: dimensions: ', dimensions);
+
+            if(width > maxPdfImageWidth) { calculatedWidth = maxPdfImageWidth; }
+
+            image.pdfImageDimensions = {
+                width: calculatedWidth
+            }
+
+            console.debug('Calculating image dimensions for pdf: dimensions: ', image.pdfImageDimensions);
+        }
+
+        // Scale callout label based on container width in an attempt to keep
+        // callout label visible
+        function onResize() {
+            var scope = this,
+                calloutClass = 'svg-callout',
+                calloutLabelClass = 'svg-callout-label',
+                callouts = d3.selectAll('.' + calloutClass),
+                calloutLabels = d3.selectAll('.' + calloutLabelClass),
+                container = d3.select('.svg-callout'),
+                containerDimensions = container.attr('viewBox').split(' '),
+                dimensions = d3.select('.svg-callout').node().getBoundingClientRect();
+
+            if(dimensions.width > 0) {
+                var scale = containerDimensions[2] / dimensions.width;
+                calloutLabels.selectAll('text').attr('transform', 'scale(' + scale + ')');
+                calloutLabels.selectAll('circle').attr('transform', 'scale(' + scale + ')');
+            }
+
+            callouts.each(function(d, i, data) {
+                var callout = d3.select(data[i]);
+                var calloutDimensions = callout.select('rect').node().getBoundingClientRect();
+
+                var calloutLabel = d3.select(callout.node().nextElementSibling).select('g'),
+                    calloutLabelDimensions = calloutLabel.node().getBoundingClientRect();
+
+                var position = calloutLabel.attr('transform');
+                if(position && calloutLabelDimensions.x) {
+                    var translate = position.match(/translate\((-?\d+\.?\d*),?\s*(-?\d+[.]?\d*)?\)/);
+                    if(translate) {
+                        var groupPosition = {
+                            x: parseFloat(translate[1]),
+                            y: parseFloat(translate[2])
+                        }
+                        // Snap to right
+
+                        if(calloutLabel.attr('data-callout-overlap').match(/true/i)) {
+                            var x = calloutDimensions.right - calloutLabelDimensions.x;
+                            calloutLabel.attr('transform', 'translate(' + (groupPosition.x) + ',' + groupPosition.y + ')')
+                        }else {
+                            console.warn('callout: ', callout, ' calloutdimensions: ', calloutDimensions, ' calloutLabelDimensions: ', calloutLabelDimensions);
+                        }
+                    }
+                }
+            })
+        }
+
+        d3.select(window).on('resize', function() {
+            this.debounce(this.onResize, 90);
+        })
+
+        var timerId;
+        function debounce(func, delay) {
+            clearTimeout(timerId)
+            timerId = setTimeout(func, delay)
+        }
+
+        function exponentialBackoff(config, isSuccess, maxAttempts, delay, successCallback) {
+            var result = isSuccess(config);
+            console.log('[exponentialBackoff] Check: ', result, ' maxAttempts: ', maxAttempts, ' delay: ', delay);
+            if(result) {
+                successCallback(config);
+            }else {
+                if(maxAttempts > 0) {
+                    setTimeout(function() {
+                        exponentialBackoff(config, isSuccess, --maxAttempts, delay * 4, successCallback);
+                    }, delay);
+                }
+            }
+        }
+
+        function changeIcon(e) {
+            if(e.className == config.collapsedClassName) {
+                e.className = config.expandedClassName;
+            } else {
+                e.className = config.collapsedClassName;
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            padding: 10px;
+            font-size: 18px;
+            font-family: Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            padding: 0 20px 20px 20px;
+            line-height: 30px;
+            color: black;
+            margin: 0;
+        }
+
+        table {
+            border-collapse: collapse;
+            padding-top: 10px;
+        }
+
+        h1 {
+            font-size: 22px;
+            padding-top: 20px;
+        }
+
+        ol {
+            list-style-position: inside;
+            padding-left: 20px;
+        }
+
+        .step-toggle {
+            display: inline;
+            float: left;
+            padding: 10px 15px 0px 0;
+            margin-right: -10px;
+            margin-left: -5px;
+            color: gray;
+        }
+
+        details > summary {
+            list-style-type: none;
+        }
+        
+        .step-toggle.disabled {
+            pointer-events: none;
+            color: lightgrey;
+        }
+
+        .step {
+            padding: 10px 0px;
+            page-break-inside: avoid;
+        }
+
+        .step img {
+            vertical-align: top;
+        }
+
+        img.note-icon {
+            padding-top: 10px;
+        }
+
+        .image td {
+            display: inline-block;
+        }
+
+        .caption {
+            font-size: 16px;
+            font-style: italic;
+            text-align: center;
+        }
+
+        ul {
+            display: block;
+            list-style-type: disc;
+        }
+
+        .step ul {
+            padding-top: 10px;
+        }
+
+        .note {
+            padding: 10px 0px;
+        }
+
+        .freeTexts {
+            padding: 8px 0px;
+        }
+
+        .style000000000000000000000000003 {
+            background-color: white;
+            padding: 1px;
+        }
+
+        .note-icon {
+            display: inline-block;
+            float: left;
+            padding-right: 5px;
+            vertical-align: inherit;
+        }
+
+        .footer {
+            font-size: .8em;
+        }
+
+        .anchor {
+            text-decoration: none;
+            color: black;
+            display: inline-block;
+        }
+
+        .anchor:visited,
+        .anchor:click,
+        .anchor:focus {
+            color: black;
+        }
+
+        @media print and (color) {
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                color-adjust: exact;
+            }
+        }
+
+        .callout-overlay {
+          position: relative;
+          display: inline-block;
+        }
+
+        .callout-overlay svg {
+          position: absolute;
+          top: 0;
+          left: 0;
+          overflow: visible;
+        }
+
+        .callout-rectangle {
+            /*
+                border color
+                Update to override default color
+            */
+            /* stroke: #00cc00; */
+        }
+
+        .callout-label-circle {
+            /*
+                border color
+                Update to override default color
+             */
+            /* stroke: #00cc00; */
+            /* border width */
+            stroke-width: 2;
+            /* circle background */
+            fill: #FFF;
+        }
+
+        .callout-label-text {
+            /* text color */
+            fill: #000;
+        }
+
+        .step-text p {
+            margin: 0px;
+        }
+
+        .step-text p:first-child {
+            display: inline-table;
+        }
+
+        .note-text p {
+            margin: 1em 0 !important;
+        }
+
+        .note-text p:first-child {
+            display: block;
+        }
+
+        .free-text p {
+            margin: 1em 0 !important;
+        }
+
+        .free-text p:first-child {
+            display: block;
+        }
+
+        @page {
+            size: auto;
+            margin: 4mm;
+        }
+
+        @page :header { content: none; }
+        @page :footer { content: none; }
+
+        /* Image config dropdown */
+        .image-config {
+            display: inline-block;
+            padding: 5px 10px;
+            margin-top: 15px;
+        }
+
+        .image-config-align {
+            float: right;
+            margin: 0;
+        }
+
+        @media print {
+            html {
+                margin: 0px;
+            }
+
+            body {
+                page-break-inside: avoid;
+            }
+
+            .callout-overlay svg {
+                max-width: 95%;
+            }
+
+            a {
+                text-decoration: underline;
+            }
+
+            .step {
+                width: 100%;
+                page-break-inside: avoid;
+            }
+
+            .step img {
+                max-width: 95%;
+                page-break-inside: avoid;
+            }
+
+            .step-toggle {
+                display: none;
+            }
+
+            .description {
+                page-break-before: avoid;
+                page-break-after: avoid;
+            }
+
+            .section .last {
+                page-break-before: avoid;
+                page-break-inside: avoid;
+                page-break-after: avoid;
+            }
+
+            span#Name {
+                font-size: 18px;
+            }
+
+            .image-config {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id='tipsheet'></div>
+</body>
+</html>
